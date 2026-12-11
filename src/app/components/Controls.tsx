@@ -1,85 +1,85 @@
-import React from 'react';
-import styles from '../styles/BuildOrder.module.css';
-import { Step } from '../data/buildOrders';
+import styles from "../styles/BuildOrder.module.css";
+import type { BuildOrder } from "../data/buildOrders";
 
 interface ControlsProps {
   isRunning: boolean;
-  isMobile: boolean;
+  isElectron: boolean;
   stepIndex: number;
-  build: { steps: Step[] };
+  build: BuildOrder;
   onStart: () => void;
   onPause: () => void;
+  onPrev: () => void;
   onNext: () => void;
   onReset: () => void;
 }
 
-const Controls: React.FC<ControlsProps> = ({
+const Controls = ({
   isRunning,
-  isMobile,
+  isElectron,
   stepIndex,
   build,
   onStart,
   onPause,
+  onPrev,
   onNext,
   onReset,
-}) => {
-  return (
-    <div
-      className={`${styles.controlsContainer} ${isMobile ? styles.controlsRow : ''}`}
-      style={
-        isMobile
-          ? {
-              display: 'flex',
-              flexDirection: 'row',
-              gap: '8px',
-              justifyContent: 'center',
-              width: 'auto',
-              maxWidth: '100%',
-              flexWrap: 'wrap',
-            }
-          : { width: '100%', maxWidth: 320, margin: '0 auto' }
-      }
+}: ControlsProps) => (
+  <div
+    className={styles.controlsContainer}
+    role="group"
+    aria-label="Controles de partida"
+  >
+    <button
+      type="button"
+      onClick={isRunning ? onPause : onStart}
+      className={`${styles.button} ${
+        isRunning ? styles.buttonPause : styles.buttonStart
+      }`}
+      aria-keyshortcuts={isElectron ? (isRunning ? "F7" : "F6") : undefined}
     >
-      {!isRunning ? (
-        <button
-          onClick={onStart}
-          className={`${styles.button} ${styles.buttonStart}`}
-          aria-label="Iniciar"
-          style={{ flex: isMobile ? '1 1 auto' : undefined, maxWidth: isMobile ? 80 : undefined }}
-        >
-          ▶️{!isMobile && ' INICIAR'}
-        </button>
-      ) : (
-        <>
-          <button
-            onClick={onPause}
-            className={`${styles.button} ${styles.buttonPause}`}
-            aria-label="Pausar"
-            style={{ flex: isMobile ? '1 1 auto' : undefined, maxWidth: isMobile ? 80 : undefined }}
-          >
-            ⏸️{!isMobile && ' PAUSAR'}
-          </button>
-          <button
-            onClick={onNext}
-            disabled={stepIndex >= build.steps.length - 1}
-            className={`${styles.button} ${styles.buttonNext}`}
-            aria-label="Siguiente"
-            style={{ flex: isMobile ? '1 1 auto' : undefined, maxWidth: isMobile ? 80 : undefined }}
-          >
-            ⏭️{!isMobile && ' SIGUIENTE'}
-          </button>
-          <button
-            onClick={onReset}
-            className={`${styles.button} ${styles.buttonReset}`}
-            aria-label="Reiniciar"
-            style={{ flex: isMobile ? '1 1 auto' : undefined, maxWidth: isMobile ? 80 : undefined }}
-          >
-            🔄{!isMobile && ' REINICIAR'}
-          </button>
-        </>
-      )}
-    </div>
-  );
-};
+      <span className={styles.buttonIcon} aria-hidden="true">
+        {isRunning ? "Ⅱ" : "▶"}
+      </span>
+      <span>{isRunning ? "Pausar" : "Iniciar"}</span>
+      {isElectron && <kbd>F{isRunning ? "7" : "6"}</kbd>}
+    </button>
+    <button
+      type="button"
+      onClick={onPrev}
+      disabled={stepIndex === 0}
+      className={`${styles.button} ${styles.buttonControl}`}
+    >
+      <span className={styles.buttonIcon} aria-hidden="true">
+        ‹
+      </span>
+      <span>Anterior</span>
+    </button>
+    <button
+      type="button"
+      onClick={onNext}
+      disabled={stepIndex >= build.steps.length - 1}
+      className={`${styles.button} ${styles.buttonControl}`}
+      aria-keyshortcuts={isElectron ? "F8" : undefined}
+    >
+      <span className={styles.buttonIcon} aria-hidden="true">
+        ›
+      </span>
+      <span>Siguiente</span>
+      {isElectron && <kbd>F8</kbd>}
+    </button>
+    <button
+      type="button"
+      onClick={onReset}
+      className={`${styles.button} ${styles.buttonReset}`}
+      aria-keyshortcuts={isElectron ? "F9" : undefined}
+    >
+      <span className={styles.buttonIcon} aria-hidden="true">
+        ↺
+      </span>
+      <span>Reiniciar</span>
+      {isElectron && <kbd>F9</kbd>}
+    </button>
+  </div>
+);
 
 export default Controls;

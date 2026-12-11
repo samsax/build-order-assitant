@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { buildOrders } from "./data/buildOrders";
 import styles from "./styles/BuildOrder.module.css";
+import Controls from "./components/Controls";
 import StepCard from "./components/StepCard";
 import { useBuildTimer } from "./hooks/useBuildTimer";
 
@@ -10,50 +11,42 @@ const STEP_DURATION = 25;
 const GAME_SPEED = 1.7;
 const TICK_INTERVAL_MS = 1000 / GAME_SPEED;
 
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 600);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
-  return isMobile;
-}
-
 export default function BuildOrderAssistant() {
-  const isMobile = useIsMobile();
   const defaultBuildKey = Object.keys(buildOrders)[0] || "";
   const [selected, setSelected] = useState(defaultBuildKey);
   const [stepIndex, setStepIndex] = useState(0);
   const [stepStartTime, setStepStartTime] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [isElectron, setIsElectron] = useState(false);
 
   const build = buildOrders[selected];
   const step = build.steps[stepIndex];
   const nextStep = build.steps[stepIndex + 1];
+  const progress = ((stepIndex + 1) / build.steps.length) * 100;
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     setStepIndex(0);
     setSeconds(0);
     setIsRunning(false);
     setStepStartTime(0);
-  };
+  }, []);
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     if (stepIndex < build.steps.length - 1) {
-      setStepIndex((prev) => prev + 1);
+      setStepIndex((previous) => previous + 1);
       setStepStartTime(seconds);
     }
-  };
+  }, [build.steps.length, seconds, stepIndex]);
 
   const handlePrev = () => {
     if (stepIndex > 0) {
-      setStepIndex((prev) => prev - 1);
+      setStepIndex((previous) => previous - 1);
       setStepStartTime(seconds);
     }
   };
+
+  const electronActions = useRef({ handleNext, handleReset });
 
   const formatTime = (totalSeconds: number) => {
     const mins = Math.floor(totalSeconds / 60);
@@ -61,40 +54,33 @@ export default function BuildOrderAssistant() {
     return `${mins}:${secs.toString().padStart(2, "0")}`;
   };
 
-  const progress = ((stepIndex + 1) / build.steps.length) * 100;
+  useEffect(() => {
+    electronActions.current = { handleNext, handleReset };
+  }, [handleNext, handleReset]);
 
   useEffect(() => {
-  if (!window.electron) return;
+    const electron = window.electron;
+    setIsElectron(Boolean(electron));
+    if (!electron) return;
 
-  window.electron.on("start-build-order", () => {
-    setIsRunning(true);
-  });
-
-  window.electron.on("pause-build-order", () => {
-    setIsRunning(false);
-  });
-
-  window.electron.on("next-step", () => {
-    handleNext();
-  });
-
-  window.electron.on("reset-build-order", () => {
-    handleReset();
-  });
-}, []);
+    electron.on("start-build-order", () => setIsRunning(true));
+    electron.on("pause-build-order", () => setIsRunning(false));
+    electron.on("next-step", () => electronActions.current.handleNext());
+    electron.on("reset-build-order", () => electronActions.current.handleReset());
+  }, []);
 
   useBuildTimer(
     isRunning,
     () => {
-      setSeconds((prevSeconds) => {
-        const nextSeconds = prevSeconds + 1;
+      setSeconds((previousSeconds) => {
+        const nextSeconds = previousSeconds + 1;
         const currentStepDuration = step?.duration ?? STEP_DURATION;
 
         if (
           nextSeconds - stepStartTime >= currentStepDuration &&
           stepIndex < build.steps.length - 1
         ) {
-          setStepIndex((i) => i + 1);
+          setStepIndex((index) => index + 1);
           setStepStartTime(nextSeconds);
         }
 
@@ -106,183 +92,107 @@ export default function BuildOrderAssistant() {
 
   return (
     <div className={styles.container}>
-      <div className="drag-bar" />
-      {/* Header */}
-      {!isMobile && (
-        <div className={styles.header}>
-          <div className={styles.headerContent}>
-            <div>
-              <h1 className={styles.title}>Build Order Assistant</h1>
-            </div>
-            {isMobile && (
-              <div className={styles.mobileTimer}>
-                ⏱️ {formatTime(seconds)} | Paso {stepIndex + 1}/
-                {build.steps.length}
-              </div>
-            )}
-            <div className={styles.timerContainer}>
-              <div className={styles.timer}>{formatTime(seconds)}</div>
-              <div className={styles.stepCounter}>
-                Paso {stepIndex + 1} de {build.steps.length}
-              </div>
-            </div>
+      <div className={styles.dragBar} aria-hidden="true" />
+      <header className={styles.header}>
+        <div className={styles.brandGroup}>
+          <span className={styles.brandMark} aria-hidden="true">
+            II
+          </span>
+          <div className={styles.brandText}>
+            <h1 className={styles.title}>Build Order Assistant</h1>
+            <p className={styles.subtitle}>AGE OF EMPIRES II · STRATEGY COMPANION</p>
           </div>
         </div>
-      )}
+        <div className={styles.timerContainer}>
+          <span className={styles.timerLabel}>TIEMPO DE PARTIDA</span>
+          <time className={styles.timer} aria-label={`Tiempo ${formatTime(seconds)}`}>
+            {formatTime(seconds)}
+          </time>
+          <span className={styles.stepCounter}>
+            Paso {stepIndex + 1} de {build.steps.length}
+          </span>
+        </div>
+      </header>
 
-      {/* Main Content */}
-      <div className={styles.mainContent}>
-        {/* Left Panel - Controls */}
-        <div className={styles.leftPanel}>
-          {/* Build Selection */}
-          <div className={styles.buildSelection}>
-            <label className={styles.label}>Seleccionar Build:</label>
-            <select
-              className={styles.select}
-              value={selected}
-              onChange={(e) => {
-                const newBuild = e.target.value;
-                setSelected(newBuild);
-                setStepIndex(0);
-                setSeconds(0);
-                setIsRunning(false);
-                setStepStartTime(0);
-              }}
-            >
-              {Object.entries(buildOrders).map(([key, value]) => (
-                <option
-                  key={key}
-                  value={key}
-                  className="bg-gray-700 text-white"
-                >
-                  {value.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Control Buttons */}
-          <div
-            className={`${styles.controlsContainer} ${
-              isMobile ? styles.controlsRow : ""
-            }`}
-            style={
-              isMobile
-                ? {
-                    display: "flex",
-                    flexDirection: "row",
-                    gap: "8px",
-                    justifyContent: "center",
-                    width: "auto",
-                    maxWidth: "100%",
-                    flexWrap: "wrap",
-                  }
-                : { width: "100%", maxWidth: 320, margin: "0 auto" }
-            }
+      <section className={styles.buildToolbar} aria-label="Configuración de build">
+        <div className={styles.buildSelection}>
+          <label className={styles.label} htmlFor="build-select">
+            Orden de construcción
+          </label>
+          <select
+            id="build-select"
+            className={styles.select}
+            value={selected}
+            onChange={(event) => {
+              setSelected(event.target.value);
+              handleReset();
+            }}
           >
-            {!isRunning ? (
-              <button
-                onClick={() => setIsRunning(true)}
-                className={`${styles.button} ${styles.buttonStart}`}
-                aria-label="Iniciar"
-                style={{
-                  flex: isMobile ? "1 1 auto" : undefined,
-                  maxWidth: isMobile ? 80 : undefined,
-                }}
-              >
-                ▶️{!isMobile && " INICIAR"}
-              </button>
-            ) : (
-              <>
-                <button
-                  onClick={() => setIsRunning(false)}
-                  className={`${styles.button} ${styles.buttonPause}`}
-                  aria-label="Pausar"
-                  style={{
-                    flex: isMobile ? "1 1 auto" : undefined,
-                    maxWidth: isMobile ? 80 : undefined,
-                  }}
-                >
-                  ⏸️{!isMobile && " PAUSAR"}
-                </button>
-                <button
-                  onClick={handlePrev}
-                  disabled={stepIndex === 0}
-                  className={`${styles.button} ${styles.buttonControl}`}
-                  aria-label="Anterior"
-                  style={{
-                    flex: isMobile ? "1 1 auto" : undefined,
-                    maxWidth: isMobile ? 80 : undefined,
-                  }}
-                >
-                  ⏮️{!isMobile && " ANTERIOR"}
-                </button>
-                <button
-                  onClick={handleNext}
-                  disabled={stepIndex >= build.steps.length - 1}
-                  className={`${styles.button} ${styles.buttonControl}`}
-                  aria-label="Siguiente"
-                  style={{
-                    flex: isMobile ? "1 1 auto" : undefined,
-                    maxWidth: isMobile ? 80 : undefined,
-                  }}
-                >
-                  ⏭️{!isMobile && " SIGUIENTE"}
-                </button>
-                <button
-                  onClick={handleReset}
-                  className={`${styles.button} ${styles.buttonReset}`}
-                  aria-label="Reiniciar"
-                  style={{
-                    flex: isMobile ? "1 1 auto" : undefined,
-                    maxWidth: isMobile ? 80 : undefined,
-                  }}
-                >
-                  🔄{!isMobile && " REINICIAR"}
-                </button>
-              </>
-            )}
-          </div>
-
-          {/* Progress Bar (solo desktop) */}
-          {!isMobile && (
-            <div className={styles.progressContainer}>
-              <div className={styles.progressHeader}>
-                <span className={styles.progressLabel}>Progreso</span>
-                <span className={styles.progressValue}>
-                  {Math.round(progress)}%
-                </span>
-              </div>
-              <div className={styles.progressBar}>
-                <div
-                  className={styles.progressFill}
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-            </div>
-          )}
+            {Object.entries(buildOrders).map(([key, value]) => (
+              <option key={key} value={key}>
+                {value.name}
+              </option>
+            ))}
+          </select>
         </div>
+        <div className={styles.progressContainer}>
+          <div className={styles.progressHeader}>
+            <span className={styles.progressLabel}>Progreso</span>
+            <span className={styles.progressValue}>{Math.round(progress)}%</span>
+          </div>
+          <div
+            className={styles.progressBar}
+            role="progressbar"
+            aria-label="Progreso del build"
+            aria-valuemin={0}
+            aria-valuemax={build.steps.length}
+            aria-valuenow={stepIndex + 1}
+            aria-valuetext={`Paso ${stepIndex + 1} de ${build.steps.length}`}
+          >
+            <span
+              className={styles.progressFill}
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        </div>
+      </section>
 
-        {/* Right Panel - Current & Next Steps */}
-        <div className={styles.rightPanel}>
-          {/* Current Step */}
+      <main className={styles.mainContent}>
+        <aside className={styles.leftPanel} aria-label="Controles de partida">
+          <Controls
+            isRunning={isRunning}
+            isElectron={isElectron}
+            stepIndex={stepIndex}
+            build={build}
+            onStart={() => setIsRunning(true)}
+            onPause={() => setIsRunning(false)}
+            onPrev={handlePrev}
+            onNext={handleNext}
+            onReset={handleReset}
+          />
+          <p className={styles.controlHint}>
+            Sigue cada paso para mantener el ritmo de tu apertura.
+          </p>
+        </aside>
+
+        <section className={styles.rightPanel} aria-label="Pasos del build">
           <StepCard step={step} type="current" />
-
           {nextStep && <StepCard step={nextStep} type="next" />}
 
-          {/* Completion Message */}
           {stepIndex === build.steps.length - 1 && !isRunning && (
-            <div className={`${styles.stepCard} ${styles.completedStep}`}>
+            <div className={`${styles.stepCard} ${styles.completedStep}`} role="status">
               <div className={styles.completionMessage}>
-                <span className={styles.completionIcon}>🎉</span>
+                <span className={styles.completionIcon} aria-hidden="true">
+                  ★
+                </span>
                 <h2 className={styles.completionText}>
-                  ¡BUILD ORDER COMPLETADO!
+                  ¡Build order completado!
                 </h2>
               </div>
             </div>
           )}
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   );
 }
