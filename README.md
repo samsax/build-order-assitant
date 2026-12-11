@@ -33,7 +33,11 @@ In a second terminal, start the Electron window:
 npx electron ./electron
 ```
 
-Electron loads the app from `http://localhost:3000`. The global shortcuts are:
+Electron loads the app from `http://localhost:3000`.
+
+## Keyboard shortcuts
+
+Electron registers these shortcuts globally. They work while the desktop overlay is open, even when another window has focus.
 
 | Key | Action |
 | --- | --- |
