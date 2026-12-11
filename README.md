@@ -2,10 +2,15 @@
 
 Build Order Assistant is an Age of Empires II desktop companion for following preset build orders. It displays each step alongside a timer, with global hotkeys for controlling the build.
 
-## Screenshot
+## Screenshots
 
-<img width="3832" height="2011" alt="imagen" src="https://github.com/user-attachments/assets/40d53c7d-5610-4b6f-a793-d26f24b06f4d" />
+### Desktop
 
+![Build Order Assistant desktop layout](docs/screenshots/desktop.png)
+
+### Mobile
+
+![Build Order Assistant mobile layout](docs/screenshots/mobile.png)
 
 ## Tech stack
 
@@ -33,7 +38,11 @@ In a second terminal, start the Electron window:
 npx electron ./electron
 ```
 
-Electron loads the app from `http://localhost:3000`. The global shortcuts are:
+Electron loads the app from `http://localhost:3000`.
+
+## Keyboard shortcuts
+
+Electron registers these shortcuts globally. They work while the desktop overlay is open, even when another window has focus.
 
 | Key | Action |
 | --- | --- |
@@ -41,3 +50,4 @@ Electron loads the app from `http://localhost:3000`. The global shortcuts are:
 | F7 | Pause |
 | F8 | Next step |
 | F9 | Reset |
+| F10 | Show or hide the overlay |
