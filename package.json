@@ -6,10 +6,10 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint src"
   },
   "dependencies": {
-    "next": "15.3.3",
+    "next": "16.5.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
