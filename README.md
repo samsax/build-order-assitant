@@ -45,3 +45,4 @@ Electron registers these shortcuts globally. They work while the desktop overlay
 | F7 | Pause |
 | F8 | Next step |
 | F9 | Reset |
+| F10 | Show or hide the overlay |

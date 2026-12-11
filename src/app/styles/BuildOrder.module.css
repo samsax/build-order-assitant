@@ -326,6 +326,26 @@
   text-align: center;
 }
 
+.overlayShortcut {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0.45rem 0 0;
+  color: var(--gold-light);
+  font-size: 0.62rem;
+  font-weight: 600;
+}
+
+.overlayShortcut kbd {
+  padding: 0.12rem 0.3rem;
+  border: 1px solid rgba(240, 212, 122, 0.48);
+  border-radius: 0.22rem;
+  color: var(--gold-light);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.58rem;
+}
+
 .stepCard {
   min-width: 0;
   padding: 0.72rem;

@@ -45,6 +45,17 @@ app.whenReady().then(() => {
   globalShortcut.register("F9", () => {
     win.webContents.send("reset-build-order");
   });
+
+  globalShortcut.register("F10", () => {
+    if (!win || win.isDestroyed()) return;
+
+    if (win.isVisible()) {
+      win.hide();
+    } else {
+      win.setAlwaysOnTop(true, "screen-saver");
+      win.showInactive();
+    }
+  });
 });
 
 app.on("will-quit", () => {

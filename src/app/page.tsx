@@ -173,6 +173,12 @@ export default function BuildOrderAssistant() {
           <p className={styles.controlHint}>
             Sigue cada paso para mantener el ritmo de tu apertura.
           </p>
+          {isElectron && (
+            <p className={styles.overlayShortcut}>
+              <kbd>F10</kbd>
+              <span>Mostrar u ocultar el overlay</span>
+            </p>
+          )}
         </aside>
 
         <section className={styles.rightPanel} aria-label="Pasos del build">
