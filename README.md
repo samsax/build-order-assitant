@@ -4,7 +4,8 @@ Build Order Assistant is an Age of Empires II desktop companion for following pr
 
 ## Screenshot
 
-Screenshot coming soon.
+<img width="3832" height="2011" alt="imagen" src="https://github.com/user-attachments/assets/40d53c7d-5610-4b6f-a793-d26f24b06f4d" />
+
 
 ## Tech stack
 
